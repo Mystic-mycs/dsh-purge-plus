@@ -413,7 +413,44 @@ console.log("\n== tool-gate ==");
   check("missing official package detected",
     heal.officialPackageExists("@deepseek-ai/dsh-tool-skill", fakeAi) === false);
 
+  // v2.0.3: profile 的 cordis.patch.yml 也要纳入自愈扫描
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), "dshpurge-heal-home-"));
+  const profileDir = path.join(fakeHome, "profiles", "desktop");
+  fs.mkdirSync(profileDir, { recursive: true });
+  const patchFile = path.join(profileDir, "cordis.patch.yml");
+  fs.writeFileSync(patchFile, [
+    "- id: agent-default-model",
+    "  name: '@deepseek-ai/dsh-agent-default-model'",
+    "  config:",
+    "    model: buddy",
+    "- id: tool-office",
+    "  name: '@deepseek-ai/dsh-tool-office'",
+    "- id: scrapling",
+    "  name: '@jayyuen66/dsh-scrapling'",
+    "  config:",
+    "    pythonBin: !!js process.execPath",
+  ].join("\n"), "utf8");
+  const discovered = heal.listPresetYmlFiles(fakeHome);
+  check("profile cordis.patch.yml discovered", discovered.includes(path.normalize(patchFile)),
+    JSON.stringify(discovered));
+
+  // 让假宿主也有 agent-default-model，只缺 dsh-tool-office
+  fs.mkdirSync(path.join(fakeAi, "dsh-agent-default-model"), { recursive: true });
+  const healed = heal.healPresets(fakeHome, fakeAi, {
+    readFileSync: (fp) => fs.readFileSync(fp, "utf8"),
+    writeFileSync: (fp, t) => fs.writeFileSync(fp, t, "utf8"),
+  });
+  const patched = fs.readFileSync(patchFile, "utf8");
+  check("stale tool-office row stripped from profile patch",
+    healed.removed.includes("@deepseek-ai/dsh-tool-office") &&
+    !/^\s*-\s+id:\s+tool-office\s*$/m.test(patched), JSON.stringify(healed.removed));
+  check("profile patch keeps good rows and !!js expression",
+    patched.includes("- id: agent-default-model") &&
+    patched.includes("@jayyuen66/dsh-scrapling") &&
+    patched.includes("!!js process.execPath"), patched);
+
   fs.rmSync(fakeAi, { recursive: true, force: true });
+  fs.rmSync(fakeHome, { recursive: true, force: true });
 }
 
 console.log(`\n${fail === 0 ? "ALL PASS" : `${fail} FAILED`}  (${pass} passed)`);
