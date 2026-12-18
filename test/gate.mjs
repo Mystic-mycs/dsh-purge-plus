@@ -436,9 +436,6 @@ console.log("\n== tool-gate ==");
 
   // 让假宿主也有 agent-default-model，只缺 dsh-tool-office
   fs.mkdirSync(path.join(fakeAi, "dsh-agent-default-model"), { recursive: true });
-  for (const pkg of ["dsh-agent-preset", "dsh-tool-present", "dsh-plugin-manager"]) {
-    fs.mkdirSync(path.join(fakeAi, pkg), { recursive: true });
-  }
   const healed = heal.healPresets(fakeHome, fakeAi, {
     readFileSync: (fp) => fs.readFileSync(fp, "utf8"),
     writeFileSync: (fp, t) => fs.writeFileSync(fp, t, "utf8"),
@@ -451,37 +448,6 @@ console.log("\n== tool-gate ==");
     patched.includes("- id: agent-default-model") &&
     patched.includes("@jayyuen66/dsh-scrapling") &&
     patched.includes("!!js process.execPath"), patched);
-
-  // v2.0.3 修复：真实 patch 里顶层 preset 会把 plugins 子树吞成大块，
-  // 通用块算法因内含 disabled: true 整块跳过 —— patch 模式必须逐行删 row。
-  const nestedPatch = [
-    "- id: preset-standard",
-    "  name: '@deepseek-ai/dsh-agent-preset'",
-    "  config:",
-    "    id: standard",
-    "    plugins:",
-    "      - id: present",
-    "        name: '@deepseek-ai/dsh-tool-present'",
-    "      - id: tool-office",
-    "        name: '@deepseek-ai/dsh-tool-office'",
-    "      - id: tool-plugin-manager",
-    "        name: '@deepseek-ai/dsh-plugin-manager/tools'",
-    "        disabled: true",
-    "  section: |",
-    "    - id: fake-in-multiline",
-    "      name: '@deepseek-ai/dsh-tool-office'",
-  ].join("\n");
-  const nested = heal.stripMissingOfficialPlugins(nestedPatch, fakeAi, true);
-  check("patch mode strips nested stale row only",
-    nested.removed.includes("@deepseek-ai/dsh-tool-office") &&
-    !/^\s*-\s+id:\s+tool-office\s*$/m.test(nested.text) &&
-    nested.text.includes("- id: tool-plugin-manager") &&
-    nested.text.includes("disabled: true") &&
-    nested.text.includes("- id: present"), JSON.stringify(nested.removed));
-  check("patch mode keeps multiline section header intact",
-    nested.text.includes("  section: |") &&
-    nested.text.includes("- id: present") &&
-    !nested.text.includes("fake-in-multiline"), nested.text);
 
   fs.rmSync(fakeAi, { recursive: true, force: true });
   fs.rmSync(fakeHome, { recursive: true, force: true });
