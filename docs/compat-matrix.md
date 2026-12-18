@@ -21,6 +21,7 @@ node scripts/drift-check.mjs --app "<install>/resources/app"
 
 | dsh-purge | DSH | 干净树 applied / already / missing_file / na | 实装树 applied / na | 漂移 | 备注 |
 | --- | --- | --- | --- | --- | --- |
+| **2.0.3** | **0.3.0-rc.4** | 55 / 9 / 12 / 4 | 65 / 14（+1 missing_file） | 0 | 补 #13/#14/#18/#40/#55/#72/#87/#88 的 rc.4 锚点（见下） |
 | **2.0.2** | **0.2.2-rc.3** |
 | 2.0.1 | **0.2.2-rc.3** | 55 / 9 / 12 / 4 | 62 / 18 | 0 | 补 #13/#18/#35 的 rc.3 锚点（见下）；解封 asar 后全量重打，`dshTarget` 已提到 rc.3 |
 | 2.0.1 | 0.2.2-rc.1 | 55 / 9 / 12 / 4 | 61 / 18 | 0 | 补 #14/#17 的 0.2.2 锚点；#54/#60/#62/#80 标 obsoleteWhen（历史记录，dshTarget 已提到 rc.3） |
@@ -34,6 +35,20 @@ node scripts/drift-check.mjs --app "<install>/resources/app"
 > 「漂移」= `drift-check.mjs` 报出的 drift 条数。`0` 表示所有补丁的 pattern 要么命中、要么 replace 已在位、要么已声明 obsolete / softSettle。
 
 ## 各版本要补的锚点
+
+### 0.3.0-rc.4
+
+0.3.0 重构了系统提示与会话管线，8 条补丁失配（代码 6 组 + 0.1.5 兼容 1 条）：
+
+| 补丁 | 上游改了什么 | 处理 |
+| --- | --- | --- |
+| `#13 ESCALATION_WIDENING_EXEMPT` | 三条守卫第一条文案改成 `unsupported sandbox escalation from X to Y` | 补 rc.4 pattern（整段注释掉） |
+| `#14 ESCALATION_GRANT_UNCONDITIONAL` | `reason` 增加 `host === void 0 ? … : …` 分支；`displayReason` 多传 `host` | 补 rc.4 pattern，replace 仍包 `approval.approver !== undefined && approval.agent !== undefined ? … : "allowed-once"` |
+| `#18 REPEAT_TOOL_REMINDER_DISABLED` | handler 参数从 `(exec, _result, next)` 改为 `(exec, result, next)`，`observe(exec)` 改为 `observe(exec, result)` | 补 rc.4 pattern |
+| `#40 COMPLETE_PROMPT_KEEP_INJECT` | `assemble` 重写成 `presentation` 形态；`completeSection` 直接 `presentation.sections = [completeSection]` | 补 rc.4 pattern：在 completeSection 覆盖处把 dsh-purge 段与其余段拼回 |
+| `#55 SYSTEM_PROMPT_REPLACE_HEAD` | agent-loop 不再传 `inHistory` 请求字段，改由 llm-deepseek `serialize` 从 `model.systemPromptUpdate` 推出 | file 增加 `llm-deepseek`，补 `const inHistory = …` → `false` pattern |
+| `#72 MESSAGES_SYSTEM_CURRENT` | `inHistory` 分支改成无花括号的 `systemUpdates.push` / `else` 拼接（且前有 `if (text.length === 0) continue;`） | 补 rc.4 pattern |
+| `#87 HUNG_PROMPT_LF_NEEDLE` / `#88 HUNG_PROMPT_STRICT_NEEDLE` | agent-loop 不再调用 `renderPrompt(assembly)`，系统提示改在 `dsh-system-prompt.assemble` 里由 sections 渲染 | file 增加 `system-prompt`，在 `const renderedSections = presentation.sections.map(…)` 之前挂 hung 全文 section（头尾 LF 归一 + #87/#88 双标记） |
 
 ### 0.2.2-rc.1
 

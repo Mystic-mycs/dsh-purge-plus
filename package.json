@@ -102,7 +102,7 @@
       "git": "https://github.com/Mystic-mycs/dsh-purge-plus.git"
     },
     "version": "2.0.3",
-    "dshTarget": "0.2.2-rc.3"
+    "dshTarget": "0.3.0-rc.4"
   },
   "publishConfig": {
     "access": "public"
@@ -113,5 +113,5 @@
   "engines": {
     "node": ">=18"
   },
-  "dshTarget": "0.2.2-rc.3"
+  "dshTarget": "0.3.0-rc.4"
 }

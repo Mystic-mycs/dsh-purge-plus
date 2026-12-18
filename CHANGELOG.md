@@ -7,6 +7,24 @@ Baseline: **1.2.0**. Everything below is what this fork adds, improves, or fixes
 
 ---
 
+## 2.0.3 — 适配 DSH 0.3.0-rc.4
+
+版本号仍为 2.0.3，本段只记录适配内容（`dshTarget` 0.2.2-rc.3 → 0.3.0-rc.4）。
+
+| 补丁 | rc.4 改了什么 → 处理 |
+| --- | --- |
+| `#13 ESCALATION_WIDENING_EXEMPT` | 守卫文案改成 `unsupported sandbox escalation from X to Y` → 补 pattern |
+| `#14 ESCALATION_GRANT_UNCONDITIONAL` | `reason` 加 `host` 分支、`displayReason(…, host)` → 补 pattern |
+| `#18 REPEAT_TOOL_REMINDER_DISABLED` | `(exec, result, next)` + `observe(exec, result)` → 补 pattern |
+| `#40 COMPLETE_PROMPT_KEEP_INJECT` | `presentation.sections = [completeSection]` → 保持 dsh-purge 注入段 |
+| `#55 SYSTEM_PROMPT_REPLACE_HEAD` | `inHistory` 挪进 llm-deepseek `serialize`（`const inHistory = …`） → 置 false |
+| `#72 MESSAGES_SYSTEM_CURRENT` | 无花括号 `systemUpdates.push` / `else` 拼接 → 补 pattern |
+| `#87/#88 HUNG_PROMPT_*` | agent-loop 不再 renderPrompt；改挂 `dsh-system-prompt.assemble` 的 `renderedSections` 之前 |
+
+实测 rc.4：干净树 55 applied / 9 already / 12 missing_file / 4 na；实装树 65 applied / 14 na / 1 missing_file；drift 0。
+
+---
+
 ## 2.0.2 — 适配 DSH 0.2.2-rc.3
 
 `2.0.1` 对应的 DSH 目标停在 `0.2.2-rc.1`。本想直接改 `dshTarget` 不动版本号，
