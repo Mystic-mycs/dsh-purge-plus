@@ -21,6 +21,7 @@ node scripts/drift-check.mjs --app "<install>/resources/app"
 
 | dsh-purge | DSH | 干净树 applied / already / missing_file / na | 实装树 applied / na | 漂移 | 备注 |
 | --- | --- | --- | --- | --- | --- |
+| **2.0.4** | **0.4.0-rc.1** | 55 / 9 / 12 / 4 | 64 already / 12 missing_file / 4 na | 0 | 补 #19/#71 锚点，#25 标 obsoleteWhen；修 preset-heal patchMode 整条删除（见下） |
 | **2.0.3** | **0.3.0-rc.4** | 55 / 9 / 12 / 4 | 65 / 14（+1 missing_file） | 0 | 补 #13/#14/#18/#40/#55/#72/#87/#88 的 rc.4 锚点（见下） |
 | **2.0.2** | **0.2.2-rc.3** |
 | 2.0.1 | **0.2.2-rc.3** | 55 / 9 / 12 / 4 | 62 / 18 | 0 | 补 #13/#18/#35 的 rc.3 锚点（见下）；解封 asar 后全量重打，`dshTarget` 已提到 rc.3 |
@@ -35,6 +36,16 @@ node scripts/drift-check.mjs --app "<install>/resources/app"
 > 「漂移」= `drift-check.mjs` 报出的 drift 条数。`0` 表示所有补丁的 pattern 要么命中、要么 replace 已在位、要么已声明 obsolete / softSettle。
 
 ## 各版本要补的锚点
+
+### 0.4.0-rc.1
+
+| 补丁 | 上游 / 插件改了什么 | 处理 |
+| --- | --- | --- |
+| `#19 TOOL_RESULT_PRUNER_DISABLED` | `pruneContent(blocks, limits)`，配置改由 `limits === void 0 ? this.config : resolveConfig(limits)` 解析 | 补 0.4.0-rc.1 pattern，旧 pattern 保留 |
+| `#25 HARNESS_IDENTITY_STRIP` | 较新构建把 `includeHarnessIdentity` 默认改为 `false`，官方身份句已消失 | 加 `obsoleteWhen`，判 `na` 而非 drift |
+| `#71 LIANGSHEN_IDENTITY_LINE` | `@linxin666/dsh-liangshen` 0.4.32 工作纪律首句改为 `- Work toward the requested outcome within the granted scope.` | 补新 pattern |
+
+另外修复 `lib/preset-heal.js` 的 `patchMode`：0.4.0-rc.1 删掉 `dsh-workflow-ptc` / `dsh-tool-workflow` 后，旧逻辑只删 `- id:` 与 `name:` 两行，`config:` / `disabled:` 残留在 `tool-subagent-fork` 下，触发 `YAMLParseError: Map keys must be unique`，宿主无法启动。v2.0.4 改为整条 row 删除。
 
 ### 0.3.0-rc.4
 

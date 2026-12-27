@@ -7,6 +7,28 @@ Baseline: **1.2.0**. Everything below is what this fork adds, improves, or fixes
 
 ---
 
+## 2.0.4 — 适配 DSH 0.4.0-rc.1
+
+`dshTarget` 0.3.0-rc.4 → **0.4.0-rc.1**，版本 2.0.3 → **2.0.4**。
+
+### 适配与修复
+
+| 项 | 变化 |
+| --- | --- |
+| **`#19 TOOL_RESULT_PRUNER_DISABLED`** | 0.4.0-rc.1 把 `pruneContent(blocks)` 改成 `pruneContent(blocks, limits)`，配置改由 `limits === void 0 ? this.config : resolveConfig(limits)` 解析 → 补新 pattern，旧 pattern 保留 |
+| **`#25 HARNESS_IDENTITY_STRIP`** | 较新的 0.4.0-rc.1 构建已把 `includeHarnessIdentity` 默认为 `false`，官方身份句已消失 → 加 `obsoleteWhen`，判 `na` 不再报 drift |
+| **`#71 LIANGSHEN_IDENTITY_LINE`** | `@linxin666/dsh-liangshen` 0.4.32 把工作纪律首句换成 `- Work toward the requested outcome within the granted scope.` → 补新 pattern |
+| **`lib/preset-heal.js` patchMode** | **修复启动崩溃**：patchMode 原只删 `- id:` / `name:` 两行，把 `config:` / `disabled:` 残留到上一条目下，在 0.4.0-rc.1 上删 `workflow-ptc` / `tool-workflow` 后产生重复 `config:` 键，宿主报 `YAMLParseError: Map keys must be unique at line 139` 无法启动 → 改为整条 row 删除（保留嵌套 disabled 子树的兼容策略） |
+
+### 验证（DSH 0.4.0-rc.1）
+
+- 干净 `app.asar`：80 条补丁 `55 applied / 9 already / 12 missing_file / 4 na / 0 skipped`，`0 unexpected`。
+- 实装 `resources/app`：`drift-check` 68 applied / 0 pending / 0 drift / 5 obsolete / 6 no_target / 1 noop；`compat-check` `64 already / 12 missing_file / 4 na / 0 unexpected`。
+- 本机 profile `cordis.patch.yml` 用修复后的自愈逻辑重建，启动无报错；`app.asar` 已挪至 `app.asar.bak-unsealed`，宿主确认从 `resources/app` 加载。
+- `npm run check`：85 项全绿。
+
+---
+
 ## 2.0.3 — 适配 DSH 0.3.0-rc.4
 
 版本号仍为 2.0.3，本段只记录适配内容（`dshTarget` 0.2.2-rc.3 → 0.3.0-rc.4）。

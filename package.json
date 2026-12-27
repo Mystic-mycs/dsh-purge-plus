@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分",
   "author": "Mystic-mycs <https://github.com/Mystic-mycs>",
   "contributors": [
@@ -101,8 +101,8 @@
       "zip": "https://github.com/Mystic-mycs/dsh-purge-plus/archive/refs/heads/main.zip",
       "git": "https://github.com/Mystic-mycs/dsh-purge-plus.git"
     },
-    "version": "2.0.3",
-    "dshTarget": "0.3.0-rc.4"
+    "version": "2.0.4",
+    "dshTarget": "0.4.0-rc.1"
   },
   "publishConfig": {
     "access": "public"
@@ -113,5 +113,5 @@
   "engines": {
     "node": ">=18"
   },
-  "dshTarget": "0.3.0-rc.4"
+  "dshTarget": "0.4.0-rc.1"
 }

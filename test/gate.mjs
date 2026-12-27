@@ -483,6 +483,34 @@ console.log("\n== tool-gate ==");
     nested.text.includes("- id: present") &&
     !nested.text.includes("fake-in-multiline"), nested.text);
 
+  // v2.0.4 修复：patchMode 只删 id+name 会把 config/disabled 留在上一条目下，
+  // 造成 YAMLParseError: Map keys must be unique（实测 DSH 0.4.0-rc.1）。
+  fs.mkdirSync(path.join(fakeAi, "dsh-tool-subagent"), { recursive: true });
+  fs.mkdirSync(path.join(fakeAi, "dsh-tool-ask-user"), { recursive: true });
+  const leftoverPatch = [
+    "          - id: tool-subagent-fork",
+    "            name: '@deepseek-ai/dsh-tool-subagent'",
+    "            config:",
+    "              provider: fork",
+    "              toolName: subagent_fork",
+    "          - id: workflow-ptc",
+    "            name: '@deepseek-ai/dsh-workflow-ptc'",
+    "            config:",
+    "              provider: spawn",
+    "          - id: tool-workflow",
+    "            name: '@deepseek-ai/dsh-tool-workflow'",
+    "      - id: tool-ask-user",
+    "        name: '@deepseek-ai/dsh-tool-ask-user'",
+  ].join("\n");
+  const cleanedLeftover = heal.stripMissingOfficialPlugins(leftoverPatch, fakeAi, true);
+  check("patch mode strips whole stale row incl. config keys",
+    cleanedLeftover.removed.includes("@deepseek-ai/dsh-workflow-ptc") &&
+    cleanedLeftover.removed.includes("@deepseek-ai/dsh-tool-workflow") &&
+    (cleanedLeftover.text.match(/^\s*config\s*:/gm) || []).length === 1 &&
+    !cleanedLeftover.text.includes("provider: spawn") &&
+    cleanedLeftover.text.includes("toolName: subagent_fork") &&
+    cleanedLeftover.text.includes("- id: tool-ask-user"), cleanedLeftover.text);
+
   fs.rmSync(fakeAi, { recursive: true, force: true });
   fs.rmSync(fakeHome, { recursive: true, force: true });
 }
