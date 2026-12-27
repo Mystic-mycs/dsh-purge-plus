@@ -19,13 +19,14 @@ Baseline: **1.2.0**. Everything below is what this fork adds, improves, or fixes
 | **`#25 HARNESS_IDENTITY_STRIP`** | 较新的 0.4.0-rc.1 构建已把 `includeHarnessIdentity` 默认为 `false`，官方身份句已消失 → 加 `obsoleteWhen`，判 `na` 不再报 drift |
 | **`#71 LIANGSHEN_IDENTITY_LINE`** | `@linxin666/dsh-liangshen` 0.4.32 把工作纪律首句换成 `- Work toward the requested outcome within the granted scope.` → 补新 pattern |
 | **`lib/preset-heal.js` patchMode** | **修复启动崩溃**：patchMode 原只删 `- id:` / `name:` 两行，把 `config:` / `disabled:` 残留到上一条目下，在 0.4.0-rc.1 上删 `workflow-ptc` / `tool-workflow` 后产生重复 `config:` 键，宿主报 `YAMLParseError: Map keys must be unique at line 139` 无法启动 → 改为整条 row 删除（保留嵌套 disabled 子树的兼容策略） |
+| **`lib/extract-asar.js` / `lib/core.js` backupAll** | **修复「应用后显示无备份」**：`hostFs` 未导出 `closeSync`，`backupAll` 建占位备份后 fd 不关闭，Windows 上 `rename` 覆盖未关闭文件全部 `EPERM`（53/53 失败）→ 补 `hostFs.closeSync` 并让 `backupAll` 用 `nodeFs.closeSync` 显式关闭；实测 53 份备份全部建成 |
 
 ### 验证（DSH 0.4.0-rc.1）
 
 - 干净 `app.asar`：80 条补丁 `55 applied / 9 already / 12 missing_file / 4 na / 0 skipped`，`0 unexpected`。
 - 实装 `resources/app`：`drift-check` 68 applied / 0 pending / 0 drift / 5 obsolete / 6 no_target / 1 noop；`compat-check` `64 already / 12 missing_file / 4 na / 0 unexpected`。
 - 本机 profile `cordis.patch.yml` 用修复后的自愈逻辑重建，启动无报错；`app.asar` 已挪至 `app.asar.bak-unsealed`，宿主确认从 `resources/app` 加载。
-- `npm run check`：85 项全绿。
+- `npm run check`：87 项全绿；实装 `backupAll` 53/53 成功，面板备份状态「有备份」。
 
 ---
 

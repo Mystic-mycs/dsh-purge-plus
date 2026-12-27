@@ -515,5 +515,30 @@ console.log("\n== tool-gate ==");
   fs.rmSync(fakeHome, { recursive: true, force: true });
 }
 
+// v2.0.4 修复：hostFs 必须暴露 closeSync，否则 backupAll 的占位 fd 不关闭，
+// Windows 上 rename 覆盖未关闭的占位文件会 EPERM，导致「无备份」。
+{
+  const { hostFs } = await import("../lib/extract-asar.js");
+  const core = await import("../lib/core.js");
+  check("hostFs exposes closeSync", typeof hostFs.closeSync === "function");
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dshpurge-bak-"));
+  const src = path.join(dir, "index.js");
+  const bak = src + ".dshpurge.bak";
+  fs.writeFileSync(src, "original content", "utf8");
+  let fd;
+  try {
+    fd = hostFs.openSync(bak, "wx");
+    hostFs.closeSync(fd);
+    fd = undefined;
+    await core.atomicCopyFile(src, bak);
+    check("backup placeholder can be replaced atomically",
+      fs.readFileSync(bak, "utf8") === "original content");
+  } finally {
+    if (fd !== undefined) { try { hostFs.closeSync(fd); } catch { /* ignore */ } }
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 console.log(`\n${fail === 0 ? "ALL PASS" : `${fail} FAILED`}  (${pass} passed)`);
 process.exit(fail === 0 ? 0 : 1);
