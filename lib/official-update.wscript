@@ -7,12 +7,29 @@ if (installDir.length > 3) installDir = installDir.replace(/[\\\/]+$/, '');
 var logPath = __LOG_JSON__;
 var fso = new ActiveXObject('Scripting.FileSystemObject');
 var sh = new ActiveXObject('WScript.Shell');
+// MoveFileExW renames the whole install dir; if any process (cmd / wscript /
+// installer) has its current directory inside it, Windows fails with error 32.
+// Switch the shell working directory to TEMP before launching anything.
+try { sh.CurrentDirectory = fso.GetSpecialFolder(2).Path; } catch (chdirErr) {}
 var wmi = GetObject('winmgmts:\\\\.\\root\\cimv2');
 function z(n) { return (n < 10 ? '0' : '') + n; }
 function stamp() { var d = new Date(); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); }
 function log(m) { var f = fso.OpenTextFile(logPath, 8, true); f.WriteLine(stamp() + ' ' + m); f.Close(); }
 function samePath(a, b) { return String(a || '').replace(/\//g, '\\').toLowerCase() === String(b || '').replace(/\//g, '\\').toLowerCase(); }
-function pids() { var out = []; var e = new Enumerator(wmi.ExecQuery("SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = 'DeepSeek Harness.exe'")); for (; !e.atEnd(); e.moveNext()) { var p = e.item(); if (samePath(p.ExecutablePath, exe)) out.push(p.ProcessId); } return out; }
+function pids() {
+  var out = [];
+  var prefix = installDir.toLowerCase() + '\\';
+  var e = new Enumerator(wmi.ExecQuery("SELECT ProcessId, ExecutablePath FROM Win32_Process"));
+  for (; !e.atEnd(); e.moveNext()) {
+    var p = e.item();
+    var ep = String(p.ExecutablePath || '');
+    if (!ep) continue;
+    // Not only DeepSeek Harness.exe: helper processes such as dsh-cua-windows.exe
+    // also live under the install dir and would keep it locked (error 32).
+    if (samePath(ep, exe) || ep.toLowerCase().indexOf(prefix) === 0) out.push(p.ProcessId);
+  }
+  return out;
+}
 function fileSize(fp) { if (!fso.FileExists(fp)) return -1; return fso.GetFile(fp).Size; }
 function fileStamp(fp) { if (!fso.FileExists(fp)) return ''; return String(fso.GetFile(fp).DateLastModified); }
 log('update-begin');
